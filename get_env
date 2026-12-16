@@ -92,7 +92,8 @@ end='\033[0m'
 # from cron). Then use $COLUMNS or 80 columns and an ANSI escape to move the cursor.
 useTput=""
 columns=""
-if command -v tput >/dev/null && columns=$(tput cols 2>/dev/null) && [[ "${columns}" =~ ^[0-9]+$ ]]; then
+# Over ssh without a terminal (-R), the caller's width comes in $COLUMNS.
+if [ -t 1 ] && command -v tput >/dev/null && columns=$(tput cols 2>/dev/null) && [[ "${columns}" =~ ^[0-9]+$ ]]; then
     useTput="yes"
 elif [[ "${COLUMNS:-}" =~ ^[0-9]+$ ]]; then
     columns=${COLUMNS}
@@ -1363,7 +1364,7 @@ pushToRemote() {
 
     remoteCommand="set -e; cd; mkdir -p ${remoteWorkDir}/${repository}; rm -rf ${remoteRepo}.new"
     remoteCommand+="; tar -x -z -f -; rm -rf ${remoteRepo}; mv ${remoteRepo}.new ${remoteRepo}"
-    remoteCommand+="; ${remoteWorkDir}/${myName} -f ${dryrun} ${quietMode} ${debug}"
+    remoteCommand+="; COLUMNS=${columns} ${remoteWorkDir}/${myName} -f ${dryrun} ${quietMode} ${debug}"
     dbg "Remote command: ${remoteCommand}"
     foldIt "Running ${myName} on ${remoteHost}"
     bar

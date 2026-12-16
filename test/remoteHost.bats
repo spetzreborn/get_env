@@ -9,7 +9,7 @@ setup() {
     mkdir -p "${T}/bin" "${REMOTE_HOME}" "${repo}/etc" "${repo}/HOSTS/$(hostname)" "${repo}/HOSTS/otherhost"
 
     printf '%s\n' '#!/bin/bash' '[ -z "${FAIL_SSH}" ] || exit 255' 'shift' \
-        'cd "${REMOTE_HOME}" && HOME="${REMOTE_HOME}" exec bash -c "$*"' >"${T}/bin/ssh"
+        'cd "${REMOTE_HOME}" && HOME="${REMOTE_HOME}" exec env -u COLUMNS bash -c "$*"' >"${T}/bin/ssh"
     chmod +x "${T}/bin/ssh"
 
     printf '%s\n' 'get_envGitServer="github.com"' 'get_envGitUser="spetzreborn"' 'get_envRepository="get_env"' \
@@ -41,6 +41,14 @@ getEnv() {
     grep -q "Pushed from ${HOSTNAME} with get_env -R" "${REMOTE_HOME}/.bashrc"
     [ "$(cat "${REMOTE_HOME}/.hostfile")" = host ]
     [ -d "${REMOTE_HOME}/.ssh/tmp" ]
+}
+
+@test "the remote host uses the local width" {
+    COLUMNS=120 run getEnv -R target
+    [ "${status}" -eq 0 ]
+    remote=${output#*Running get_env on target}
+    [[ "${remote}" == *$'\033[111G'* ]]
+    [[ "${remote}" != *$'\033[71G'* ]]
 }
 
 @test "sends only the files the remote host needs" {
