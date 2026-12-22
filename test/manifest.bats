@@ -59,7 +59,7 @@ getEnv() {
     run getEnv -n
     [ "${status}" -eq 0 ]
     [ ! -e "${HOME}/bin/tool" ]
-    [[ "${output}" == *"These links should have been created or changed: tool"* ]]
+    [[ "${output}" == *"These links should have been created or changed: ${HOME}/bin/tool"* ]]
 }
 
 @test "ignoreHosts matches whole host names only" {
@@ -74,7 +74,7 @@ getEnv() {
     run getEnv
     [ "${status}" -eq 0 ]
     [ "$(readlink "${HOME}/bin/python")" = /usr/bin/python3 ]
-    [[ "${output}" == *"New or changed links: python"* ]]
+    [[ "${output}" == *"New or changed links: ${HOME}/bin/python"* ]]
 }
 
 @test "links allows åäö and creates a link to a missing target with a warning" {
@@ -132,7 +132,7 @@ getEnv() {
     run getEnv -n
     [ "${status}" -eq 0 ]
     [ ! -L "${HOME}/bin/tool" ]
-    [[ "${output}" == *"These links should have been created or changed: tool"* ]]
+    [[ "${output}" == *"These links should have been created or changed: ${HOME}/bin/tool"* ]]
 }
 
 @test "a links entry without a target is refused" {

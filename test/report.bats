@@ -34,7 +34,7 @@ teardown() {
     [ "${status}" -eq 0 ]
     [[ "$(cat posts)" == "https://example.com/report date="* ]]
     [[ "$(cat posts)" == *"&hostname=${HOSTNAME}&"* ]]
-    [[ "$(cat posts)" == *"&newFiles=.bashrc &updatedFiles=.vimrc &"* ]]
+    [[ "$(cat posts)" == *"&newFiles=/home/me/.bashrc &updatedFiles=/home/me/.vimrc &"* ]]
     [[ "$(cat posts)" == *"&error=failed&" ]]
 }
 

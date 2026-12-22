@@ -787,9 +787,9 @@ outcomePaths() {
     done <<<"${outcomes}"
 }
 
-# The same on one line, file names only, for the summary and report().
+# The same on one line, for the summary and report().
 outcomeList() {
-    outcomePaths "$@" | sed 's|.*/||' | tr '\n' ' '
+    outcomePaths "$@" | tr '\n' ' '
 }
 
 # Files that shall be symlinked from the repository instead of copied
