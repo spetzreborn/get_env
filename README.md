@@ -43,14 +43,16 @@ A file that both manifests put in the same place is only taken from the host
 manifest, so the common manifest holds the default for every other host.
 
 Links point to the synced copy of the repository in the working directory, so they
-are kept up to date on every run. A regular file in the way is backed up before it is
-replaced by a link. Don't edit linked files in place, the next run overwrites them.
+are kept up to date on every run. Don't edit linked files in place, the next run
+overwrites them.
 Links that are removed from the manifest are not removed. Use `files2copy` for
 dotfiles like `.bashrc`, changes in linked files are not detected.
 
 A link in `links` is created even if its target does not exist yet, with a warning. A
-relative target is relative to the directory of the link. A file or a link to
-somewhere else in the way is backed up before it is replaced.
+relative target is relative to the directory of the link.
+
+A file or a link in the way is backed up before it is replaced, except links into the
+working directory.
 
 ### Header in copied files
 Put a comment line with `%%GET_ENV%%` in a file in the repository, and it is replaced

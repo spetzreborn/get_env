@@ -703,17 +703,20 @@ sameContent() {
 # Put a file or a link in place: do nothing if it is already there, otherwise back up
 # what is in the way, replace it and record it in ${outcomes}. With -n only record it.
 # The directory must exist, see createDir().
-# Arg: copy|link source path [noBackup: replace another link without a backup]
+# Arg: copy|link source path
 putInPlace() {
     dbg "${FUNCNAME}() was called, arg: ${*}"
     local kind=${1}
     local source=${2}
     local path=${3}
-    local found="" outcome="new" command=(cp)
+    local found="" outcome="new" command=(cp) oldTarget=""
 
+    if [ -L "${path}" ]; then
+        oldTarget=$(readlink "${path}")
+    fi
     if [ "${kind}" = "copy" ]; then
         if [ -L "${path}" ]; then
-            found="link ${path} -> $(readlink "${path}")"
+            found="link ${path} -> ${oldTarget}"
             outcome="updated"
             # Replace the link, cp would otherwise write to what it points to.
             command=(cp -T --remove-destination)
@@ -729,17 +732,18 @@ putInPlace() {
         outcome="linked"
         command=(ln -sfn)
         if [ -L "${path}" ]; then
-            if [ "$(readlink "${path}")" = "${source}" ]; then
+            if [ "${oldTarget}" = "${source}" ]; then
                 dbg "${path} already links to ${source}"
                 return 0
             fi
-            [ -n "${4:-}" ] || found="link ${path} -> $(readlink "${path}")"
+            found="link ${path} -> ${oldTarget}"
         elif [ -e "${path}" ]; then
             found="file ${path}"
         fi
     fi
 
-    if [ -n "${found}" ] && [ -z "${dryrun}" ]; then
+    # Links into the workdir are made by files2link, e.g. for another branch.
+    if [ -n "${found}" ] && [ -z "${dryrun}" ] && [[ "${oldTarget}" != "${localWorkDir}/"* ]]; then
         foldIt "-n" "Found ${found}, making backup"
         backupFile "${path}"
     fi
@@ -833,7 +837,7 @@ linkFiles() {
             foldIt "-n" "Checking for file ${file}"
             failed "File does not exists: ${target}"
         fi
-        putInPlace link "${target}" "${toDir%/}/${file}" noBackup
+        putInPlace link "${target}" "${toDir%/}/${file}"
     done
     dbg "${FUNCNAME}() leaving function"
 }

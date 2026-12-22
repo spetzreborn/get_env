@@ -77,6 +77,24 @@ teardown() {
     [ ! -e home/missing ]
 }
 
+@test "a link into the workdir is replaced without a backup" {
+    for kind in copy link; do
+        ln -s "${localWorkDir}/dotfiles/dotfiles-old/etc/file" "${path}.${kind}"
+        putInPlace "${kind}" "${source}" "${path}.${kind}"
+        [ "$(cat "${path}.${kind}")" = new ]
+    done
+    [ ! -e "${backup}" ]
+}
+
+@test "files2link backs up a link that points elsewhere" {
+    repository=dotfiles
+    branch=master
+    ln -s /old/target "${path}"
+    linkFiles etc "${path%/*}" file
+    [ "$(readlink "${path}")" = "${source}" ]
+    [ "$(readlink "${backup}${path}")" = /old/target ]
+}
+
 @test "only a changed header is not a difference, a missing header is" {
     printf '%s\n' '# %%GET_ENV%% now' new >"${source}"
     printf '%s\n' '# %%GET_ENV%% before' new >"${path}"
