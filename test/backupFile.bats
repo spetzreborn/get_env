@@ -24,6 +24,17 @@ teardown() {
     [ "$(cat "${localWorkDir}/backup/${backupTimestamp}${BATS_TEST_TMPDIR}/home/.bashrc")" = local ]
 }
 
+@test "a link is backed up and replaced, the file it points to is not changed" {
+    mv home/.bashrc home/real
+    ln -s real home/.bashrc
+    run copyFiles etc "${BATS_TEST_TMPDIR}/home" .bashrc
+    [ "${status}" -eq 0 ]
+    [ "$(cat home/real)" = local ]
+    [ ! -L home/.bashrc ]
+    [ "$(cat home/.bashrc)" = new ]
+    [ "$(readlink "${localWorkDir}/backup/${backupTimestamp}${BATS_TEST_TMPDIR}/home/.bashrc")" = real ]
+}
+
 @test "stops and keeps the file when the backup fails" {
     [ "$(id -u)" -ne 0 ] || skip "root can read the file anyway"
     # Writable but not readable: the backup fails, replacing it would not.

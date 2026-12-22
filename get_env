@@ -702,6 +702,7 @@ copyFiles() {
     local sourceFile=""
     local copyFrom=""
     local withHeader=""
+    local removeLink=""
     # Test if ${toDir} exists
     createDir "${toDir}"
 
@@ -743,7 +744,10 @@ copyFiles() {
                     dryrunUpdatedFiles="${dryrunUpdatedFiles}${file} "
                     changedPaths+="${toDir%/}/${file}"$'\n'
                 else
-                    if cp "${copyFrom}" "${toDir}/${file}"; then
+                    # A link is replaced, cp would otherwise write to the file it points to.
+                    removeLink=""
+                    [ -L "${toDir}/${file}" ] && removeLink="--remove-destination"
+                    if cp ${removeLink} "${copyFrom}" "${toDir}/${file}"; then
                         ok
                         dbg "Updated file: ${toDir}/${file} copied ok"
                         updatedFiles="${updatedFiles}${file} "
