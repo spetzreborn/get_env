@@ -52,7 +52,7 @@ A link in `links` is created even if its target does not exist yet, with a warni
 relative target is relative to the directory of the link.
 
 A file or a link in the way is backed up before it is replaced, except links into the
-working directory.
+working directory. A directory in the way stops the run.
 
 ### Header in copied files
 Put a comment line with `%%GET_ENV%%` in a file in the repository, and it is replaced

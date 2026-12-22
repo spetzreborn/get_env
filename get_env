@@ -713,6 +713,8 @@ putInPlace() {
 
     if [ -L "${path}" ]; then
         oldTarget=$(readlink "${path}")
+    elif [ -d "${path}" ]; then
+        errorExit "A directory is in the way: ${path}"
     fi
     if [ "${kind}" = "copy" ]; then
         if [ -L "${path}" ]; then

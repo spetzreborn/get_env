@@ -95,6 +95,19 @@ teardown() {
     [ "$(readlink "${backup}${path}")" = /old/target ]
 }
 
+@test "a directory in the way stops the run, also in a dryrun" {
+    mkdir "${path}"
+    for dryrun in "" -n; do
+        for kind in copy link; do
+            run putInPlace "${kind}" "${source}" "${path}"
+            [ "${status}" -ne 0 ]
+            [[ "${output}" == *"A directory is in the way: ${path}"* ]]
+        done
+    done
+    [ -z "$(ls -A "${path}")" ]
+    [ ! -e "${backup}" ]
+}
+
 @test "only a changed header is not a difference, a missing header is" {
     printf '%s\n' '# %%GET_ENV%% now' new >"${source}"
     printf '%s\n' '# %%GET_ENV%% before' new >"${path}"
