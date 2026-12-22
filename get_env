@@ -120,16 +120,10 @@ debugLog=""
 offline=""
 remoteHost=""
 createdDirs=""
-updatedFiles=""
-newFiles=""
 dryrun=""
 dryrunCreatedDirs=""
-dryrunUpdatedFiles=""
-dryrunNewFiles=""
-dryrunLinkedFiles=""
-linkedFiles=""
-# Full paths of copied new or changed files, one per line, for onChange.
-changedPaths=""
+# What was put in place, or with -n would have been, one per line: new|updated|linked path
+outcomes=""
 # Manifest variables, all optional in a manifest.
 files2copy=()
 files2link=()
@@ -339,7 +333,7 @@ report() {
     dbg "${FUNCNAME}() was called, arg: ${*}"
     local i=0
     local args=${#}
-    local awn=""
+    local awn="" newFiles="" updatedFiles=""
     if [ -n "${offline}" ]; then
         dbg "\${offline} is set, don't report"
         return 0
@@ -369,6 +363,11 @@ report() {
         postData+="noGet_envUpdate=${noGet_envUpdate}&"
         postData+="myName=${myName}&"
         postData+="localWorkDir=${localWorkDir}&"
+        # Only what was done, so empty in a dryrun.
+        if [ -z "${dryrun}" ]; then
+            newFiles=$(outcomeList new)
+            updatedFiles=$(outcomeList updated)
+        fi
         postData+="newFiles=${newFiles}&"
         postData+="updatedFiles=${updatedFiles}&"
         postData+="createdDirs=${createdDirs}&"
@@ -741,8 +740,7 @@ copyFiles() {
                 foldIt "-n" "Copy new ${toDir}/${file}"
                 if [ -n "${dryrun}" ]; then
                     dryRun
-                    dryrunUpdatedFiles="${dryrunUpdatedFiles}${file} "
-                    changedPaths+="${toDir%/}/${file}"$'\n'
+                    outcomes+="updated ${toDir%/}/${file}"$'\n'
                 else
                     # A link is replaced, cp would otherwise write to the file it points to.
                     removeLink=""
@@ -750,8 +748,7 @@ copyFiles() {
                     if cp ${removeLink} "${copyFrom}" "${toDir}/${file}"; then
                         ok
                         dbg "Updated file: ${toDir}/${file} copied ok"
-                        updatedFiles="${updatedFiles}${file} "
-                        changedPaths+="${toDir%/}/${file}"$'\n'
+                        outcomes+="updated ${toDir%/}/${file}"$'\n'
                     else
                         failed "Could not copy ${sourceFile} to ${toDir}/${file}"
                     fi
@@ -764,14 +761,12 @@ copyFiles() {
             foldIt "-n" "Copy new ${toDir}/${file}"
             if [ -n "${dryrun}" ]; then
                 dryRun
-                dryrunNewFiles="${dryrunNewFiles}${file} "
-                changedPaths+="${toDir%/}/${file}"$'\n'
+                outcomes+="new ${toDir%/}/${file}"$'\n'
             else
                 if cp "${copyFrom}" "${toDir}/${file}" >/dev/null 2>&1; then
                     ok
                     dbg "New file: ${toDir}/${file} copied ok"
-                    newFiles="${newFiles}${file} "
-                    changedPaths+="${toDir%/}/${file}"$'\n'
+                    outcomes+="new ${toDir%/}/${file}"$'\n'
                 else
                     failed "Could not copy ${sourceFile} to ${toDir}/${file}"
                 fi
@@ -779,6 +774,22 @@ copyFiles() {
         fi
     done
     dbg "${FUNCNAME}() leaving function"
+}
+
+# Print the paths in ${outcomes} with any of the given outcomes, one per line.
+# Arg: new|updated|linked ...
+outcomePaths() {
+    local outcome="" path=""
+    while read -r outcome path; do
+        if [[ " ${*} " == *" ${outcome} "* ]]; then
+            echo "${path}"
+        fi
+    done <<<"${outcomes}"
+}
+
+# The same on one line, file names only, for the summary and report().
+outcomeList() {
+    outcomePaths "$@" | sed 's|.*/||' | tr '\n' ' '
 }
 
 # Files that shall be symlinked from the repository instead of copied
@@ -820,12 +831,12 @@ linkFiles() {
         foldIt "-n" "Link ${toDir}/${file}"
         if [ -n "${dryrun}" ]; then
             dryRun
-            dryrunLinkedFiles="${dryrunLinkedFiles}${file} "
+            outcomes+="linked ${toDir%/}/${file}"$'\n'
         else
             if ln -sfn "${target}" "${toDir}/${file}"; then
                 ok
                 dbg "Linked ${toDir}/${file} -> ${target}"
-                linkedFiles="${linkedFiles}${file} "
+                outcomes+="linked ${toDir%/}/${file}"$'\n'
             else
                 failed "Could not link ${toDir}/${file} to ${target}"
             fi
@@ -873,10 +884,10 @@ createLink() {
     foldIt "-n" "Link ${link} -> ${target}"
     if [ -n "${dryrun}" ]; then
         dryRun
-        dryrunLinkedFiles="${dryrunLinkedFiles}${file} "
+        outcomes+="linked ${link}"$'\n'
     elif ln -sfn "${target}" "${link}"; then
         ok
-        linkedFiles="${linkedFiles}${file} "
+        outcomes+="linked ${link}"$'\n'
     else
         failed "Could not link ${link} to ${target}"
     fi
@@ -899,7 +910,8 @@ collectOnChange() {
 # Print what to do for the copied new or changed files in ${allOnChange}, each once.
 showOnChange() {
     dbg "${FUNCNAME}() was called, arg: ${*}"
-    local entry="" action="" actions=""
+    local entry="" action="" actions="" changedPaths=""
+    changedPaths=$(outcomePaths new updated)
     for entry in "${allOnChange[@]}"; do
         action=${entry#* }
         action=${action#"${action%%[! ]*}"}
@@ -1849,30 +1861,32 @@ if [ -f "${hostConf}" ]; then
 fi
 
 # Send to debug which files where new or updated
-dbg "\${newFiles}: ${newFiles}"
-dbg "\${updatedFiles}: ${updatedFiles}"
+dbg "\${outcomes}: ${outcomes}"
 
 showOnChange
 
-if [ -z "${newFiles}" ] && [ -z "${updatedFiles}" ] && [ -z "${linkedFiles}" ] && [ -z "${dryrun}" ]; then
-    foldIt "No new or changed files."
-fi
-if [ -n "${linkedFiles}" ]; then
-    foldIt "New or changed links: ${linkedFiles}"
-fi
-
-if [ -n "${dryrun}" ]; then
-    if [ -z "${dryrunNewFiles}" ] && [ -z "${dryrunUpdatedFiles}" ] && [ -z "${dryrunLinkedFiles}" ]; then
+newFiles=$(outcomeList new)
+updatedFiles=$(outcomeList updated)
+linkedFiles=$(outcomeList linked)
+if [ -z "${dryrun}" ]; then
+    if [ -z "${outcomes}" ]; then
+        foldIt "No new or changed files."
+    fi
+    if [ -n "${linkedFiles}" ]; then
+        foldIt "New or changed links: ${linkedFiles}"
+    fi
+else
+    if [ -z "${outcomes}" ]; then
         foldIt "No files should been updated."
     else
-        if [ -n "${dryrunNewFiles}" ]; then
-            foldIt "These new files should have been created: ${dryrunNewFiles}"
+        if [ -n "${newFiles}" ]; then
+            foldIt "These new files should have been created: ${newFiles}"
         fi
-        if [ -n "${dryrunUpdatedFiles}" ]; then
-            foldIt "These files should have been changed: ${dryrunUpdatedFiles}"
+        if [ -n "${updatedFiles}" ]; then
+            foldIt "These files should have been changed: ${updatedFiles}"
         fi
-        if [ -n "${dryrunLinkedFiles}" ]; then
-            foldIt "These links should have been created or changed: ${dryrunLinkedFiles}"
+        if [ -n "${linkedFiles}" ]; then
+            foldIt "These links should have been created or changed: ${linkedFiles}"
         fi
     fi
     if [ -z "${dryrunCreatedDirs}" ]; then

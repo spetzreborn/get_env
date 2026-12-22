@@ -29,13 +29,20 @@ teardown() {
 }
 
 @test "posts the status and the extra arguments" {
-    newFiles=".bashrc "
+    outcomes=$'new /home/me/.bashrc\nupdated /home/me/.vimrc\n'
     run report "error=failed"
     [ "${status}" -eq 0 ]
     [[ "$(cat posts)" == "https://example.com/report date="* ]]
     [[ "$(cat posts)" == *"&hostname=${HOSTNAME}&"* ]]
-    [[ "$(cat posts)" == *"&newFiles=.bashrc &"* ]]
+    [[ "$(cat posts)" == *"&newFiles=.bashrc &updatedFiles=.vimrc &"* ]]
     [[ "$(cat posts)" == *"&error=failed&" ]]
+}
+
+@test "a dryrun posts no files" {
+    outcomes=$'new /home/me/.bashrc\n'
+    dryrun="-n"
+    report
+    [[ "$(cat posts)" == *"&newFiles=&updatedFiles=&"* ]]
 }
 
 @test "does not post without reportUrl or offline" {
