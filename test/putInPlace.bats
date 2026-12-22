@@ -63,6 +63,20 @@ teardown() {
     [ "$(cat home/real)" = local ]
 }
 
+@test "copy replaces every link, whatever it points to" {
+    mkdir home/dir
+    cp "${source}" home/same
+    for target in same dir missing; do
+        ln -s "${target}" "${path}.${target}"
+        putInPlace copy "${source}" "${path}.${target}"
+        [ ! -L "${path}.${target}" ]
+        [ "$(cat "${path}.${target}")" = new ]
+        [ "$(readlink "${backup}${path}.${target}")" = "${target}" ]
+    done
+    [ -z "$(ls -A home/dir)" ]
+    [ ! -e home/missing ]
+}
+
 @test "only a changed header is not a difference, a missing header is" {
     printf '%s\n' '# %%GET_ENV%% now' new >"${source}"
     printf '%s\n' '# %%GET_ENV%% before' new >"${path}"

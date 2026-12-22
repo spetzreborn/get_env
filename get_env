@@ -712,15 +712,18 @@ putInPlace() {
     local found="" outcome="new" command=(cp)
 
     if [ "${kind}" = "copy" ]; then
-        if [ -f "${path}" ]; then
+        if [ -L "${path}" ]; then
+            found="link ${path} -> $(readlink "${path}")"
+            outcome="updated"
+            # Replace the link, cp would otherwise write to what it points to.
+            command=(cp -T --remove-destination)
+        elif [ -f "${path}" ]; then
             if sameContent "${source}" "${path}"; then
                 dbg "${path} is up to date"
                 return 0
             fi
             found="difference in ${path}"
             outcome="updated"
-            # A link is replaced, cp would otherwise write to the file it points to.
-            [ -L "${path}" ] && command+=(--remove-destination)
         fi
     else
         outcome="linked"
