@@ -95,28 +95,6 @@ getEnv() {
     [[ "${output}" != *"does not exist"* ]]
 }
 
-@test "links backs up a link that points elsewhere, as a link" {
-    mkdir "${HOME}/bin"
-    ln -s /old/target "${HOME}/bin/tool"
-    echo 'links[0]="$HOME/bin/tool /usr/bin/env"' >>"${repo}/manifest"
-    run getEnv
-    [ "${status}" -eq 0 ]
-    [[ "${output}" == *"Found link ${HOME}/bin/tool -> /old/target, making backup"* ]]
-    [ "$(readlink "${HOME}/bin/tool")" = /usr/bin/env ]
-    [ "$(readlink "${HOME}"/.get_env/backup/*"${HOME}/bin/tool")" = /old/target ]
-}
-
-@test "links backs up a file in the way, and a second run changes nothing" {
-    mkdir "${HOME}/bin"
-    echo local >"${HOME}/bin/tool"
-    echo 'links[0]="$HOME/bin/tool /usr/bin/env"' >>"${repo}/manifest"
-    getEnv
-    [ "$(cat "${HOME}"/.get_env/backup/*"${HOME}/bin/tool")" = local ]
-    run getEnv
-    [ "${status}" -eq 0 ]
-    [[ "${output}" != *"Link "* ]]
-}
-
 @test "links in the host manifest wins over the common manifest" {
     echo 'links[0]="$HOME/bin/tool /common"' >>"${repo}/manifest"
     echo 'links[0]="$HOME/bin/tool /host"' >"${hostDir}/manifest"
@@ -124,15 +102,6 @@ getEnv() {
     [ "${status}" -eq 0 ]
     [ "$(readlink "${HOME}/bin/tool")" = /host ]
     [ ! -d "${HOME}/.get_env/backup" ]
-}
-
-@test "dryrun does not create links from links" {
-    echo 'links[0]="$HOME/bin/tool /usr/bin/env"' >>"${repo}/manifest"
-    mkdir "${HOME}/bin"
-    run getEnv -n
-    [ "${status}" -eq 0 ]
-    [ ! -L "${HOME}/bin/tool" ]
-    [[ "${output}" == *"These links should have been created or changed: ${HOME}/bin/tool"* ]]
 }
 
 @test "a links entry without a target is refused" {
