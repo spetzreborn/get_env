@@ -167,6 +167,21 @@ remoteHostname() {
     [[ "$(joinedOutput)" != *"run: get_env -R"* ]]
 }
 
+@test "an invalid manifest for a pushed host is an error with -R, a warning in a local run" {
+    remoteHostname otherhost otherhost
+    getEnv -R target
+    echo 'rm -rf x' >>"${repo}/HOSTS/otherhost/manifest"
+    run getEnv -R target
+    [ "${status}" -ne 0 ]
+    # The stub also names this host.
+    rm "${T}/bin/hostname"
+    run getEnv
+    [ "${status}" -eq 0 ]
+    [[ "$(joinedOutput)" == *"HOSTS/otherhost/manifest contains bad things: rm -rf x"* ]]
+    [[ "$(joinedOutput)" == *"Could not check if the files for target changed"* ]]
+    [[ "$(joinedOutput)" == *"The environment is now up to date."* ]]
+}
+
 @test "fails when the remote host can't be reached" {
     export FAIL_SSH=yes
     run getEnv -R target

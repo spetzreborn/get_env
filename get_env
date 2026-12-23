@@ -1376,7 +1376,7 @@ pushToRemote() {
 remindRemotes() {
     dbg "${FUNCNAME}() was called, arg: ${*}"
     local repoDir="${localWorkDir}/${repository}/${repository}-${branch}"
-    local remote="" targetNames="" checksum="" bundleList="" bundleMissing=""
+    local remote="" targetNames="" targetHost="" checksum="" bundleList="" bundleMissing=""
     if ! command -v sha256sum >/dev/null; then
         return
     fi
@@ -1386,7 +1386,14 @@ remindRemotes() {
         [[ "${targetNames}" =~ ^[A-Za-z0-9._\ -]+$ ]] || continue
         # Validated names, split on purpose.
         # shellcheck disable=SC2086
-        if bundleFiles "${repoDir}" "$(hostDirName "${repoDir}" ${targetNames})" \
+        targetHost=$(hostDirName "${repoDir}" ${targetNames})
+        # An invalid manifest exits, here only the subshell. This host is fine, so
+        # offline keeps errorExit() from reporting a failed run.
+        if ! (offline="true"; bundleFiles "${repoDir}" "${targetHost}" || true); then
+            foldIt "-e" "${warning}Could not check if the files for ${remote##*/} changed.${end}"
+            continue
+        fi
+        if bundleFiles "${repoDir}" "${targetHost}" \
             && [ "$(bundleChecksum "${repoDir}")" = "${checksum}" ]; then
             dbg "${remote##*/} is up to date"
             continue
