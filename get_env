@@ -1377,6 +1377,10 @@ remindRemotes() {
     dbg "${FUNCNAME}() was called, arg: ${*}"
     local repoDir="${localWorkDir}/${repository}/${repository}-${branch}"
     local remote="" targetNames="" targetHost="" checksum="" bundleList="" bundleMissing=""
+    local command="${0}"
+    if [ -n "${workDirOption}" ]; then
+        command+=" -r $(printf '%q' "${workDirOption}")"
+    fi
     if ! command -v sha256sum >/dev/null; then
         return
     fi
@@ -1398,7 +1402,7 @@ remindRemotes() {
             dbg "${remote##*/} is up to date"
             continue
         fi
-        foldIt "-e" "${info}Files for ${remote##*/} changed since the last push, run:\n${0} -R ${remote##*/}${end}"
+        foldIt "-e" "${info}Files for ${remote##*/} changed since the last push, run:\n${command} -R ${remote##*/}${end}"
     done
     dbg "${FUNCNAME}() leaving function"
 }
@@ -1697,6 +1701,10 @@ if . "${confFile}"; then
     dbg "Sourced confFile: ${confFile}"
 else
     failed "Could not source confFile: ${confFile}"
+fi
+# Empty if it is the same as in the conf, as after a restart, which always passes -r.
+if [ "${workDirOption}" = "${localWorkDir}" ]; then
+    workDirOption=""
 fi
 if [ -n "${workDirOption}" ]; then
     localWorkDir=${workDirOption}

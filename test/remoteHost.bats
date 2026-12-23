@@ -167,6 +167,17 @@ remoteHostname() {
     [[ "$(joinedOutput)" != *"run: get_env -R"* ]]
 }
 
+@test "the reminder has -r only when it differs from the conf" {
+    getEnv -R target
+    echo 'alias la="ls -a"' >>"${repo}/etc/.bashrc"
+    run getEnv -r "${LOCAL_HOME}/.get_env"
+    [[ "${output}" == *"get_env -R target"* ]]
+    mv "${LOCAL_HOME}/.get_env" "${LOCAL_HOME}/other dir"
+    run getEnv -r "${LOCAL_HOME}/other dir"
+    [ "${status}" -eq 0 ]
+    [[ "$(joinedOutput)" == *"get_env -r ${LOCAL_HOME}/other\\ dir -R target"* ]]
+}
+
 @test "an invalid manifest for a pushed host is an error with -R, a warning in a local run" {
     remoteHostname otherhost otherhost
     getEnv -R target
